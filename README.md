@@ -23,11 +23,11 @@ modalities. It combines:
 
 ## News
 
-- Training and inference code are organized for public release.
+- Code, demo cases, and pretrained weights are publicly available.
 - Eight paired demo cases cover astronomy, medical MRI, infrared, and unseen
   natural images.
-- The final checkpoint has been identified; its Google Drive link and the
-  official paper link will be added when available.
+- The final checkpoint is available from Google Drive. The official paper link
+  will be added when the proceedings metadata become available.
 
 ## Environment
 
@@ -42,7 +42,11 @@ pip install -r requirements.txt
 
 ## Pretrained weights
 
-Download the released files and place them under `checkpoints/`:
+Download the pretrained-weight bundle from
+[Google Drive](https://drive.google.com/file/d/1HWutjxDGV3tINgwKGVRbFLj0bVZAOIir/view?usp=drivesdk).
+The ZIP contains both released files:
+
+Extract them and place them under `checkpoints/`:
 
 ```text
 checkpoints/
@@ -227,7 +231,7 @@ BibTeX entry will be added when the proceedings metadata become available.
 > Neural Operator Search for Unified Multi-Modality Adaptive Super-Resolution.
 > AAAI, 2027.
 
-Before making the repository public, review
+Publication status and remaining paper-metadata tasks are tracked in
 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 
 ## Acknowledgements
