@@ -144,12 +144,12 @@ def main(json_path='configs/train_nous_x4_search.json'):
 
         elif phase == 'test':
             test_set = define_Dataset(dataset_opt)
-            test_loader = DataLoader(test_set, batch_size=2,
+            test_loader = DataLoader(test_set, batch_size=1,
                                      shuffle=False, num_workers=1,
                                      drop_last=False, pin_memory=True)
         elif phase == 'val':
             val_set = define_Dataset(dataset_opt)
-            val_loader = DataLoader(val_set, batch_size=2,
+            val_loader = DataLoader(val_set, batch_size=1,
                                      shuffle=False, num_workers=1,
                                      drop_last=False, pin_memory=True)
         else:
@@ -165,7 +165,6 @@ def main(json_path='configs/train_nous_x4_search.json'):
     model.init_train()
     if opt['rank'] == 0:
         logger.info(model.info_network())
-        logger.info(model.info_params())
 
     '''
     # ----------------------------------------

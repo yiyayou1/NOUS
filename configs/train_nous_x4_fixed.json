@@ -1,5 +1,5 @@
 {
-  "task": "swinir_sr_classical_patch48_x4",
+  "task": "nous_fixed",
   "model": "plain",
   "gpu_ids": [
     0
@@ -11,12 +11,7 @@
     "root": "outputs",
     "pretrained_netG": null,
     "pretrained_netE": null,
-    "pretrained_optimizerG": null,
-    "task": "outputs/nous_fixed",
-    "log": "outputs/nous_fixed",
-    "options": "outputs/nous_fixed/options",
-    "models": "outputs/nous_fixed/models",
-    "images": "outputs/nous_fixed/images"
+    "pretrained_optimizerG": null
   },
   "datasets": {
     "train": {

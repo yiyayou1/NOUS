@@ -170,6 +170,9 @@ python train.py --opt configs/train_nous_x4_fixed.json
 Both configurations keep PIDR and DHSW enabled. Dataset paths, batch size, and
 checkpoint intervals can be changed directly in the JSON files.
 
+The search configuration uses batch size 2 for a 24 GB GPU. Set
+`dataloader_batch_size` to 1 when training on a 16 GB GPU.
+
 ## Citation
 
 Please cite the paper if this repository is useful. The official paper link and
