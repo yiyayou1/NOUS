@@ -1,0 +1,27 @@
+{
+  "source": "superresolution/swinir_sr_classical_patch48_x4/train.log",
+  "requested_start": "2026-01-16T20:34:53.514000",
+  "requested_end": "2026-01-19T13:18:21.747000",
+  "first_iteration": 200,
+  "last_iteration": 630000,
+  "records": 3313,
+  "gpus": 1,
+  "wall_span_hours": 64.72450916666666,
+  "active_logged_hours": 58.044283611111226,
+  "active_gpu_hours": 58.044283611111226,
+  "max_gap_minutes": 60.0,
+  "excluded_gaps": [
+    {
+      "from": "2026-01-18T03:32:51.247000",
+      "to": "2026-01-18T10:11:14.075000",
+      "hours": 6.639674444444445,
+      "iteration_reset": true
+    },
+    {
+      "from": "2026-01-18T14:45:42.537000",
+      "to": "2026-01-18T14:48:08.521000",
+      "hours": 0.040551111111111114,
+      "iteration_reset": true
+    }
+  ]
+}
