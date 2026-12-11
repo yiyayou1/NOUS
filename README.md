@@ -23,8 +23,8 @@ modalities. It combines:
 ## News
 
 - Code, demo cases, and pretrained weights are publicly available.
-- Eight LR inputs cover astronomy, medical MRI, infrared, and unseen natural
-  images for quick inference checks.
+- Eight paired demo cases cover astronomy, medical MRI, infrared, and unseen
+  natural images.
 - The final checkpoint is available from Google Drive. The official paper link
   will be added when the proceedings metadata become available.
 
@@ -90,12 +90,35 @@ the original file names.
 
 ## Demo data
 
-The `demo/` directory contains two LR inputs for each modality:
+The repository includes two LR/NOUS/GT examples for each modality.
 
-- `demo/astronomy/lr/`
-- `demo/medical/lr/`
-- `demo/infrared/lr/`
-- `demo/natural/lr/`
+### Astronomy (Set 2)
+
+| Sample | LR | NOUS | GT |
+| --- | --- | --- | --- |
+| 000292 | <img src="demo/astronomy/lr/000292.png" width="180"> | <img src="demo/astronomy/nous/000292.png" width="180"> | <img src="demo/astronomy/gt/000292.png" width="180"> |
+| 000288 | <img src="demo/astronomy/lr/000288.png" width="180"> | <img src="demo/astronomy/nous/000288.png" width="180"> | <img src="demo/astronomy/gt/000288.png" width="180"> |
+
+### Medical MRI (Set 1)
+
+| Sample | LR | NOUS | GT |
+| --- | --- | --- | --- |
+| 000599 | <img src="demo/medical/lr/000599.png" width="180"> | <img src="demo/medical/nous/000599.png" width="180"> | <img src="demo/medical/gt/000599.png" width="180"> |
+| 000583 | <img src="demo/medical/lr/000583.png" width="180"> | <img src="demo/medical/nous/000583.png" width="180"> | <img src="demo/medical/gt/000583.png" width="180"> |
+
+### Infrared (Set 3)
+
+| Sample | LR | NOUS | GT |
+| --- | --- | --- | --- |
+| 000855 | <img src="demo/infrared/lr/000855.png" width="180"> | <img src="demo/infrared/nous/000855.png" width="180"> | <img src="demo/infrared/gt/000855.png" width="180"> |
+| 000856 | <img src="demo/infrared/lr/000856.png" width="180"> | <img src="demo/infrared/nous/000856.png" width="180"> | <img src="demo/infrared/gt/000856.png" width="180"> |
+
+### Unseen natural images (Set 4)
+
+| Sample | LR | NOUS | GT |
+| --- | --- | --- | --- |
+| 000979 | <img src="demo/natural/lr/000979.png" width="180"> | <img src="demo/natural/nous/000979.png" width="180"> | <img src="demo/natural/gt/000979.png" width="180"> |
+| 000960 | <img src="demo/natural/lr/000960.png" width="180"> | <img src="demo/natural/nous/000960.png" width="180"> | <img src="demo/natural/gt/000960.png" width="180"> |
 
 ## Dataset preparation
 
