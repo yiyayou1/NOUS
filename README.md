@@ -10,7 +10,6 @@ Xingyuan Li<sup>2</sup>, Xinwei Xue<sup>1*</sup>, Jinyuan Liu<sup>1</sup>**
 
 <sup>2</sup>Zhejiang University, Hangzhou, Zhejiang, China
 
-*Corresponding author. Contact: chunyanyang0725@gmail.com
 
 NOUS learns one x4 super-resolution model across heterogeneous imaging
 modalities. It combines:
