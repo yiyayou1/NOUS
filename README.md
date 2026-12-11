@@ -23,8 +23,8 @@ modalities. It combines:
 ## News
 
 - Code, demo cases, and pretrained weights are publicly available.
-- Eight paired demo cases cover astronomy, medical MRI, infrared, and unseen
-  natural images.
+- Eight LR inputs cover astronomy, medical MRI, infrared, and unseen natural
+  images for quick inference checks.
 - The final checkpoint is available from Google Drive. The official paper link
   will be added when the proceedings metadata become available.
 
@@ -90,37 +90,12 @@ the original file names.
 
 ## Demo data
 
-The selected cases rank highly by the combined PSNR/LPIPS criterion within each
-source range. Exact selection values are in
-[results/demo_selection.csv](results/demo_selection.csv).
+The `demo/` directory contains two LR inputs for each modality:
 
-### Astronomy (Set 2)
-
-| Sample | LR | NOUS | GT |
-| --- | --- | --- | --- |
-| 000292 | <img src="demo/astronomy/lr/000292.png" width="180"> | <img src="demo/astronomy/nous/000292.png" width="180"> | <img src="demo/astronomy/gt/000292.png" width="180"> |
-| 000288 | <img src="demo/astronomy/lr/000288.png" width="180"> | <img src="demo/astronomy/nous/000288.png" width="180"> | <img src="demo/astronomy/gt/000288.png" width="180"> |
-
-### Medical MRI (Set 1)
-
-| Sample | LR | NOUS | GT |
-| --- | --- | --- | --- |
-| 000599 | <img src="demo/medical/lr/000599.png" width="180"> | <img src="demo/medical/nous/000599.png" width="180"> | <img src="demo/medical/gt/000599.png" width="180"> |
-| 000583 | <img src="demo/medical/lr/000583.png" width="180"> | <img src="demo/medical/nous/000583.png" width="180"> | <img src="demo/medical/gt/000583.png" width="180"> |
-
-### Infrared (Set 3)
-
-| Sample | LR | NOUS | GT |
-| --- | --- | --- | --- |
-| 000855 | <img src="demo/infrared/lr/000855.png" width="180"> | <img src="demo/infrared/nous/000855.png" width="180"> | <img src="demo/infrared/gt/000855.png" width="180"> |
-| 000856 | <img src="demo/infrared/lr/000856.png" width="180"> | <img src="demo/infrared/nous/000856.png" width="180"> | <img src="demo/infrared/gt/000856.png" width="180"> |
-
-### Unseen natural images (Set 4)
-
-| Sample | LR | NOUS | GT |
-| --- | --- | --- | --- |
-| 000979 | <img src="demo/natural/lr/000979.png" width="180"> | <img src="demo/natural/nous/000979.png" width="180"> | <img src="demo/natural/gt/000979.png" width="180"> |
-| 000960 | <img src="demo/natural/lr/000960.png" width="180"> | <img src="demo/natural/nous/000960.png" width="180"> | <img src="demo/natural/gt/000960.png" width="180"> |
+- `demo/astronomy/lr/`
+- `demo/medical/lr/`
+- `demo/infrared/lr/`
+- `demo/natural/lr/`
 
 ## Dataset preparation
 
@@ -172,55 +147,6 @@ python train.py --opt configs/train_nous_x4_fixed.json
 Both configurations keep PIDR and DHSW enabled. Dataset paths, batch size, and
 checkpoint intervals can be changed directly in the JSON files.
 
-## Quantitative results
-
-Higher PSNR, SSIM, and CLIP-IQA are better. Lower LPIPS, DISTS, and NIQE are
-better.
-
-| Set | Modality | PSNR | SSIM | LPIPS | DISTS | NIQE | CLIP-IQA |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Set 1 | Medical MRI | 32.290 | 0.910 | **0.111** | 0.193 | **6.480** | **0.465** |
-| Set 2 | Astronomy | **19.690** | 0.197 | 0.732 | 0.368 | 15.490 | **0.400** |
-| Set 3 | Infrared | **29.980** | **0.852** | **0.248** | **0.222** | 7.250 | 0.089 |
-| Set 4 | Unseen natural | **25.280** | **0.686** | **0.382** | **0.275** | 6.760 | 0.244 |
-
-The complete baseline table is available in
-[results/quantitative_results.csv](results/quantitative_results.csv).
-
-## DHSW behavior
-
-Hard samples receive progressively larger weights while easy samples are
-moderately down-weighted.
-
-![DHSW sample weights](assets/dhsw.png)
-
-## Efficiency evaluation
-
-Measured on an NVIDIA RTX 4090 with a 128x128 LR input (512x512 output),
-FP32, batch size 1:
-
-| Model | Params (M) | FLOPs (G) | Mean latency (ms) | Peak memory (MiB) |
-| --- | ---: | ---: | ---: | ---: |
-| SwinIR | 11.900 | 429.131 | 53.372 | 283.773 |
-| NOUS-fixed | **11.529** | **412.707** | **53.077** | 305.571 |
-
-The raw measurements are provided in
-[results/efficiency_results.csv](results/efficiency_results.csv). To reproduce
-the comparison, run:
-
-```bash
-python scripts/benchmark_efficiency.py \
-  --checkpoint checkpoints/nous_x4.pth \
-  --device cuda --precision fp32
-```
-
-PIDR and DHSW are training-only and do not add inference-time modules.
-
-The operator-search run used 58.04 active GPU-hours (64.72 wall-clock hours,
-excluding long interrupted gaps). See
-[results/search_cost.json](results/search_cost.json) for the log-derived
-accounting details.
-
 ## Citation
 
 Please cite the paper if this repository is useful. The official paper link and
@@ -229,9 +155,6 @@ BibTeX entry will be added when the proceedings metadata become available.
 > Chunyan Yang, Yibo He, Ludan Sun, Xingyuan Li, Xinwei Xue, and Jinyuan Liu.
 > Neural Operator Search for Unified Multi-Modality Adaptive Super-Resolution.
 > AAAI, 2027.
-
-Publication status and remaining paper-metadata tasks are tracked in
-[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 
 ## Acknowledgements
 

@@ -121,6 +121,7 @@
     "scale": 4
   },
   "train": {
+    "manual_seed": 42,
     "G_lossfn_type": "l1",
     "G_lossfn_weight": 1.0,
     "E_decay": 0.999,
@@ -157,9 +158,7 @@
     "dhsw_feat_eta": 1.0,
     "dhsw_feat_eta_min": 0.01,
     "dhsw_feat_eta_max": 2,
-    "dhsw_feat_eta_ema": 0.99,
     "dhsw_feat_start_iter": 0,
-    "dhsw_feat_eps": 1e-06,
     "perc_input_size": 224,
     "enable_perc_loss": true,
     "perc_weight": 0.05,

@@ -21,6 +21,7 @@ def parse_args():
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", default="cuda", choices=("cuda", "cpu"))
     return parser.parse_args()
 
 
@@ -59,19 +60,14 @@ def evaluate(model, loader, criterion, device):
         loss_sum += criterion(logits, labels).item() * images.size(0)
         correct += (logits.argmax(1) == labels).sum().item()
         total += images.size(0)
-    return loss_sum / max(total, 1), correct / max(total, 1)
+    return loss_sum / total, correct / total
 
 
 def main():
     args = parse_args()
     set_seed(args.seed)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(args.device)
     base = datasets.ImageFolder(args.data_root, transform=None)
-    if base.classes != ["astronomy", "infrared", "medical"]:
-        raise ValueError(
-            "Expected class folders astronomy/, infrared/, and medical/; "
-            f"found {base.classes}"
-        )
 
     rng = np.random.default_rng(args.seed)
     indices = np.arange(len(base))
@@ -105,11 +101,7 @@ def main():
         num_workers=args.workers,
     )
 
-    try:
-        weights = models.ResNet18_Weights.DEFAULT
-        model = models.resnet18(weights=weights)
-    except AttributeError:
-        model = models.resnet18(pretrained=True)
+    model = models.resnet18(weights=models.ResNet18_Weights.DEFAULT)
     model.fc = nn.Linear(model.fc.in_features, len(base.classes))
     model.to(device)
     criterion = nn.CrossEntropyLoss()

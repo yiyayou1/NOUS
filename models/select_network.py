@@ -200,25 +200,23 @@ def define_G(opt):
                    mlp_ratio=opt_net['mlp_ratio'],
                    upsampler=opt_net['upsampler'],
                    resi_connection=opt_net['resi_connection'],
-                   # NAS (optional)
-                   enable_nas=opt_net.get('enable_nas', False),
-                   nas_target_layers=opt_net.get('nas_target_layers', []),
-                   nas_share_alpha=opt_net.get('nas_share_alpha', True),
-                   nas_tau_start=float(opt_net.get('nas_tau_start', 5.0)),
-                   nas_tau_end=float(opt_net.get('nas_tau_end', 0.5)),
-                   nas_tau_warmup=int(opt_net.get('nas_tau_warmup', 0)),
-                   nas_tau_decay_iters=int(opt_net.get('nas_tau_decay_iters', 200000)),
-                   nas_msa_ops=opt_net.get('nas_msa_ops', None),
-                   nas_mlp_ops=opt_net.get('nas_mlp_ops', None),
-                   nas_topk_msa=int(opt_net.get('nas_topk_msa', 0)),
-                   nas_topk_mlp=int(opt_net.get('nas_topk_mlp', 0)),
-                   nas_topk_tau_threshold=float(opt_net.get('nas_topk_tau_threshold', 1.0)),
-                   # NAS hard derive (optional)
-                   nas_hard=opt_net.get('nas_hard', False),
-                   nas_hard_from_alpha=opt_net.get('nas_hard_from_alpha', False),
-                   nas_fixed_msa_idx=opt_net.get('nas_fixed_msa_idx', None),
-                   nas_fixed_mlp_idx=opt_net.get('nas_fixed_mlp_idx', None),
-                   nas_freeze_alpha_when_hard=opt_net.get('nas_freeze_alpha_when_hard', True))
+                   enable_nas=opt_net['enable_nas'],
+                   nas_target_layers=opt_net['nas_target_layers'],
+                   nas_share_alpha=opt_net['nas_share_alpha'],
+                   nas_tau_start=float(opt_net['nas_tau_start']),
+                   nas_tau_end=float(opt_net['nas_tau_end']),
+                   nas_tau_warmup=int(opt_net['nas_tau_warmup']),
+                   nas_tau_decay_iters=int(opt_net['nas_tau_decay_iters']),
+                   nas_msa_ops=opt_net['nas_msa_ops'],
+                   nas_mlp_ops=opt_net['nas_mlp_ops'],
+                   nas_topk_msa=int(opt_net['nas_topk_msa']),
+                   nas_topk_mlp=int(opt_net['nas_topk_mlp']),
+                   nas_topk_tau_threshold=float(opt_net['nas_topk_tau_threshold']),
+                   nas_hard=opt_net['nas_hard'],
+                   nas_hard_from_alpha=opt_net['nas_hard_from_alpha'],
+                   nas_fixed_msa_idx=opt_net['nas_fixed_msa_idx'],
+                   nas_fixed_mlp_idx=opt_net['nas_fixed_mlp_idx'],
+                   nas_freeze_alpha_when_hard=opt_net['nas_freeze_alpha_when_hard'])
 
     # ----------------------------------------
     # VRT

@@ -8,10 +8,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.utils.checkpoint as checkpoint
-try:
-    from timm.layers import DropPath, to_2tuple, trunc_normal_
-except ImportError:  # timm<0.9
-    from timm.models.layers import DropPath, to_2tuple, trunc_normal_
+from timm.layers import DropPath, to_2tuple, trunc_normal_
 
 
 class Mlp(nn.Module):
@@ -41,15 +38,12 @@ class NASController(nn.Module):
         self.alpha_msa = nn.Parameter(torch.zeros(n_msa_ops))
         self.alpha_mlp = nn.Parameter(torch.zeros(n_mlp_ops))
         self.register_buffer("tau", torch.tensor(float(tau_start)))
-        # Optional hard selection (derive stage): pick a single op per node.
-        # - If `hard_from_alpha` is True: use argmax(alpha_*) at runtime.
-        # - Else if `fixed_*_idx` is not None: use the fixed index.
         self.hard_from_alpha = False
         self.fixed_msa_idx = None
         self.fixed_mlp_idx = None
 
     def probs(self, which: str) -> torch.Tensor:
-        tau = self.tau.clamp(min=1e-6)
+        tau = self.tau
         if which == "msa":
             return F.softmax(self.alpha_msa / tau, dim=0)
         if which == "mlp":
@@ -146,16 +140,13 @@ class NASAttentionMix(nn.Module):
             elif name == "avgpool":
                 self.ops.append(TokenAvgPool(window_size=window_size, kernel_size=3))
             elif name == "zero":
-                # NOTE: in residual branches, true "skip" should be zero-op (otherwise it becomes x + norm(x))
                 self.ops.append(ZeroToken())
             else:
                 raise ValueError(f"Unknown msa op: {name}")
 
     def forward(self, x: torch.Tensor, mask=None) -> torch.Tensor:
-        hard_i = self.controller.hard_idx("msa") if hasattr(self.controller, "hard_idx") else None
+        hard_i = self.controller.hard_idx("msa")
         if hard_i is not None:
-            if hard_i < 0 or hard_i >= len(self.ops):
-                raise ValueError(f"Hard MSA index {hard_i} out of range for ops={self.op_names}")
             name = self.op_names[hard_i]
             op = self.ops[hard_i]
             if name == "wmsa":
@@ -168,7 +159,7 @@ class NASAttentionMix(nn.Module):
         if use_topk:
             idx = torch.topk(p, self.topk).indices
             p_sel = p[idx]
-            p_sel = p_sel / (p_sel.sum() + 1e-12)
+            p_sel = p_sel / p_sel.sum()
             out = None
             for j, i in enumerate(idx.tolist()):
                 name = self.op_names[i]
@@ -277,16 +268,13 @@ class NASMLPMix(nn.Module):
             elif name == "convffn_dil2":
                 self.ops.append(ConvFFN(dim=dim, hidden_dim=hidden_dim, x_size_getter=x_size_getter, drop=drop, dilation=2))
             elif name == "zero":
-                # NOTE: in residual branches, true "skip" should be zero-op
                 self.ops.append(ZeroToken())
             else:
                 raise ValueError(f"Unknown mlp op: {name}")
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        hard_i = self.controller.hard_idx("mlp") if hasattr(self.controller, "hard_idx") else None
+        hard_i = self.controller.hard_idx("mlp")
         if hard_i is not None:
-            if hard_i < 0 or hard_i >= len(self.ops):
-                raise ValueError(f"Hard MLP index {hard_i} out of range for ops={self.op_names}")
             return self.ops[hard_i](x)
 
         p = self.controller.probs("mlp").to(dtype=x.dtype, device=x.device)
@@ -295,7 +283,7 @@ class NASMLPMix(nn.Module):
         if use_topk:
             idx = torch.topk(p, self.topk).indices
             p_sel = p[idx]
-            p_sel = p_sel / (p_sel.sum() + 1e-12)
+            p_sel = p_sel / p_sel.sum()
             out = None
             for j, i in enumerate(idx.tolist()):
                 yi = self.ops[i](x)
@@ -307,12 +295,6 @@ class NASMLPMix(nn.Module):
             yi = op(x)
             out = yi * p[i] if out is None else out + yi * p[i]
         return out
-
-def _safe_float(x):
-    try:
-        return float(x)
-    except Exception:
-        return None
 
 def window_partition(x, window_size):
     """
@@ -1059,30 +1041,25 @@ class SwinIR(nn.Module):
             # for image denoising and JPEG compression artifact reduction
             self.conv_last = nn.Conv2d(embed_dim, num_out_ch, 3, 1, 1)
 
-        # ------------------------------------------------------------------
-        # NAS (optional): soft operator selection for MSA/MLP inside selected RSTB
-        # ------------------------------------------------------------------
-        self.enable_nas = bool(kwargs.get('enable_nas', False))
-        self.nas_target_layers = list(kwargs.get('nas_target_layers', [])) if self.enable_nas else []
-        self.nas_share_alpha = bool(kwargs.get('nas_share_alpha', True))
-        self.nas_tau_start = float(kwargs.get('nas_tau_start', 5.0))
-        self.nas_tau_end = float(kwargs.get('nas_tau_end', 0.5))
-        self.nas_tau_warmup = int(kwargs.get('nas_tau_warmup', 0))
-        self.nas_tau_decay_iters = int(kwargs.get('nas_tau_decay_iters', 200000))
-        self.nas_msa_ops = kwargs.get('nas_msa_ops', None) or ["wmsa", "dwconv3", "zero"]
-        self.nas_mlp_ops = kwargs.get('nas_mlp_ops', None) or ["mlp", "geglu", "convffn_dw3", "zero"]
-        self.nas_topk_msa = int(kwargs.get('nas_topk_msa', 0) or 0)
-        self.nas_topk_mlp = int(kwargs.get('nas_topk_mlp', 0) or 0)
-        self.nas_topk_tau_threshold = float(kwargs.get('nas_topk_tau_threshold', 1.0))
+        self.enable_nas = bool(kwargs['enable_nas'])
+        self.nas_target_layers = list(kwargs['nas_target_layers'])
+        self.nas_share_alpha = bool(kwargs['nas_share_alpha'])
+        self.nas_tau_start = float(kwargs['nas_tau_start'])
+        self.nas_tau_end = float(kwargs['nas_tau_end'])
+        self.nas_tau_warmup = int(kwargs['nas_tau_warmup'])
+        self.nas_tau_decay_iters = int(kwargs['nas_tau_decay_iters'])
+        self.nas_msa_ops = kwargs['nas_msa_ops']
+        self.nas_mlp_ops = kwargs['nas_mlp_ops']
+        self.nas_topk_msa = int(kwargs['nas_topk_msa'])
+        self.nas_topk_mlp = int(kwargs['nas_topk_mlp'])
+        self.nas_topk_tau_threshold = float(kwargs['nas_topk_tau_threshold'])
         self.nas_drop_rate = float(drop_rate)
-        # Hard derive mode (optional): use a single op per node, per STL.
-        self.nas_hard = bool(kwargs.get('nas_hard', False))
-        self.nas_hard_from_alpha = bool(kwargs.get('nas_hard_from_alpha', False))
-        self.nas_fixed_msa_idx = kwargs.get('nas_fixed_msa_idx', None)
-        self.nas_fixed_mlp_idx = kwargs.get('nas_fixed_mlp_idx', None)
-        self.nas_freeze_alpha_when_hard = bool(kwargs.get('nas_freeze_alpha_when_hard', True))
+        self.nas_hard = bool(kwargs['nas_hard'])
+        self.nas_hard_from_alpha = bool(kwargs['nas_hard_from_alpha'])
+        self.nas_fixed_msa_idx = kwargs['nas_fixed_msa_idx']
+        self.nas_fixed_mlp_idx = kwargs['nas_fixed_mlp_idx']
+        self.nas_freeze_alpha_when_hard = bool(kwargs['nas_freeze_alpha_when_hard'])
         self.nas_controllers = nn.ModuleList()
-        # list[list[str]] aligned with nas_controllers; each entry is the STL scope(s) controlled by that controller
         self.nas_controller_scopes = []
         if self.enable_nas:
             self._init_nas()
@@ -1090,9 +1067,6 @@ class SwinIR(nn.Module):
         self.apply(self._init_weights)
 
     def _init_nas(self):
-        if len(self.nas_target_layers) == 0:
-            return
-
         def _make_controller():
             return NASController(len(self.nas_msa_ops), len(self.nas_mlp_ops), tau_start=self.nas_tau_start)
 
@@ -1101,16 +1075,8 @@ class SwinIR(nn.Module):
             shared_controller = _make_controller()
             self.nas_controllers.append(shared_controller)
             self.nas_controller_scopes.append([])
-            if self.nas_hard:
-                if isinstance(self.nas_fixed_msa_idx, (list, tuple)) and len(self.nas_fixed_msa_idx) > 1:
-                    raise ValueError("nas_hard with nas_share_alpha=True only supports a single msa choice (len=1)")
-                if isinstance(self.nas_fixed_mlp_idx, (list, tuple)) and len(self.nas_fixed_mlp_idx) > 1:
-                    raise ValueError("nas_hard with nas_share_alpha=True only supports a single mlp choice (len=1)")
-
         flat_cursor = 0
         for li in self.nas_target_layers:
-            if li < 0 or li >= len(self.layers):
-                continue
             blocks = self.layers[li].residual_group.blocks
             for bi, blk in enumerate(blocks):
                 controller = shared_controller if shared_controller is not None else _make_controller()
@@ -1118,17 +1084,12 @@ class SwinIR(nn.Module):
                     self.nas_controllers.append(controller)
                     self.nas_controller_scopes.append([f"layers.{li}.blocks.{bi}"])
                 else:
-                    # controller index 0
                     self.nas_controller_scopes[0].append(f"layers.{li}.blocks.{bi}")
 
                 if self.nas_hard:
                     if self.nas_hard_from_alpha:
                         controller.set_hard(from_alpha=True)
                     else:
-                        if not isinstance(self.nas_fixed_msa_idx, (list, tuple)) or not isinstance(self.nas_fixed_mlp_idx, (list, tuple)):
-                            raise ValueError("nas_hard requires nas_fixed_msa_idx/nas_fixed_mlp_idx lists, or set nas_hard_from_alpha=true")
-                        if flat_cursor >= len(self.nas_fixed_msa_idx) or flat_cursor >= len(self.nas_fixed_mlp_idx):
-                            raise ValueError("nas_fixed_msa_idx/nas_fixed_mlp_idx length must match total blocks in nas_target_layers")
                         controller.set_hard(msa_idx=self.nas_fixed_msa_idx[flat_cursor],
                                             mlp_idx=self.nas_fixed_mlp_idx[flat_cursor],
                                             from_alpha=False)
@@ -1150,7 +1111,7 @@ class SwinIR(nn.Module):
                 blk.mlp = NASMLPMix(
                     dim=blk.dim,
                     mlp_ratio=blk.mlp_ratio,
-                    drop=getattr(blk, 'drop', self.nas_drop_rate),
+                    drop=blk.drop,
                     controller=controller,
                     x_size_getter=(lambda b=blk: b._nas_x_size),
                     ops=self.nas_mlp_ops,
@@ -1161,39 +1122,19 @@ class SwinIR(nn.Module):
 
     @torch.no_grad()
     def get_nas_snapshot(self):
-        """Return current NAS probabilities for each controller (CPU), for logging/export.
-
-        Output format:
-          {
-            'tau': float,
-            'msa_ops': [...],
-            'mlp_ops': [...],
-            'controllers': [
-              {'scopes': [...], 'msa_probs': [...], 'mlp_probs': [...]},
-              ...
-            ]
-          }
-        """
-        if not getattr(self, 'enable_nas', False):
-            return None
-        if not hasattr(self, 'nas_controllers') or len(self.nas_controllers) == 0:
-            return None
-
-        tau = _safe_float(self.nas_controllers[0].tau.item())
+        tau = float(self.nas_controllers[0].tau.item())
         controllers = []
         for idx, c in enumerate(self.nas_controllers):
             msa = c.probs('msa').detach().float().cpu().tolist()
             mlp = c.probs('mlp').detach().float().cpu().tolist()
-            hard_msa_idx = c.hard_idx('msa') if hasattr(c, 'hard_idx') else None
-            hard_mlp_idx = c.hard_idx('mlp') if hasattr(c, 'hard_idx') else None
+            hard_msa_idx = c.hard_idx('msa')
+            hard_mlp_idx = c.hard_idx('mlp')
             hard_mode = None
-            if getattr(c, 'hard_from_alpha', False):
+            if c.hard_from_alpha:
                 hard_mode = 'argmax'
             elif hard_msa_idx is not None or hard_mlp_idx is not None:
                 hard_mode = 'manual'
-            scopes = []
-            if hasattr(self, 'nas_controller_scopes') and idx < len(self.nas_controller_scopes):
-                scopes = list(self.nas_controller_scopes[idx])
+            scopes = list(self.nas_controller_scopes[idx])
             controllers.append({'scopes': scopes, 'msa_probs': msa, 'mlp_probs': mlp,
                                 'hard_mode': hard_mode, 'hard_msa_idx': hard_msa_idx, 'hard_mlp_idx': hard_mlp_idx})
 
@@ -1205,10 +1146,6 @@ class SwinIR(nn.Module):
         }
 
     def update_tau(self, step: int):
-        if not getattr(self, 'enable_nas', False):
-            return
-        if not hasattr(self, 'nas_controllers') or len(self.nas_controllers) == 0:
-            return
         if step <= self.nas_tau_warmup:
             tau = self.nas_tau_start
         else:
@@ -1222,7 +1159,7 @@ class SwinIR(nn.Module):
     def _init_weights(self, m):
         if isinstance(m, nn.Linear):
             trunc_normal_(m.weight, std=.02)
-            if isinstance(m, nn.Linear) and m.bias is not None:
+            if m.bias is not None:
                 nn.init.constant_(m.bias, 0)
         elif isinstance(m, nn.LayerNorm):
             nn.init.constant_(m.bias, 0)
@@ -1293,31 +1230,3 @@ class SwinIR(nn.Module):
         x = x / self.img_range + self.mean
 
         return x[:, :, :H*self.upscale, :W*self.upscale]
-
-    def flops(self):
-        flops = 0
-        H, W = self.patches_resolution
-        flops += H * W * 3 * self.embed_dim * 9
-        flops += self.patch_embed.flops()
-        for i, layer in enumerate(self.layers):
-            flops += layer.flops()
-        flops += H * W * 3 * self.embed_dim * self.embed_dim
-        if hasattr(self, 'upsample') and hasattr(self.upsample, 'flops'):
-            flops += self.upsample.flops()
-        return flops
-
-
-if __name__ == '__main__':
-    upscale = 4
-    window_size = 8
-    height = (1024 // upscale // window_size + 1) * window_size
-    width = (720 // upscale // window_size + 1) * window_size
-    model = SwinIR(upscale=2, img_size=(height, width),
-                   window_size=window_size, img_range=1., depths=[6, 6, 6, 6],
-                   embed_dim=60, num_heads=[6, 6, 6, 6], mlp_ratio=2, upsampler='pixelshuffledirect')
-    print(model)
-    print(height, width, model.flops() / 1e9)
-
-    x = torch.randn((1, 3, height, width))
-    x = model(x)
-    print(x.shape)

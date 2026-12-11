@@ -19,42 +19,15 @@ def parse_args():
     parser.add_argument("--input", type=Path, required=True, help="Input image or directory")
     parser.add_argument("--output", type=Path, default=Path("outputs/inference"))
     parser.add_argument("--checkpoint", type=Path, default=Path("checkpoints/nous_x4.pth"))
-    parser.add_argument("--device", default="auto", choices=("auto", "cuda", "cpu"))
+    parser.add_argument("--device", default="cuda", choices=("cuda", "cpu"))
     parser.add_argument("--tile", type=int, default=0, help="Tile size; 0 processes the full image")
     parser.add_argument("--overlap", type=int, default=32)
     parser.add_argument("--fp16", action="store_true", help="Use FP16 on CUDA")
     return parser.parse_args()
 
 
-def resolve_device(name):
-    if name == "auto":
-        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    if name == "cuda" and not torch.cuda.is_available():
-        raise RuntimeError("CUDA was requested but is unavailable")
-    return torch.device(name)
-
-
-def unwrap_state_dict(payload):
-    if not isinstance(payload, dict):
-        raise TypeError("Checkpoint must contain a state dictionary")
-    for key in ("params_ema", "params", "state_dict", "model"):
-        nested = payload.get(key)
-        if isinstance(nested, dict):
-            payload = nested
-            break
-    return {key.removeprefix("module."): value for key, value in payload.items()}
-
-
 def load_checkpoint(path):
-    if not path.is_file():
-        raise FileNotFoundError(
-            f"Checkpoint not found: {path}. See checkpoints/README.md for the expected file."
-        )
-    try:
-        payload = torch.load(path, map_location="cpu", weights_only=True)
-    except TypeError:
-        payload = torch.load(path, map_location="cpu")
-    return unwrap_state_dict(payload)
+    return torch.load(path, map_location="cpu", weights_only=True)
 
 
 def pad_to_window(tensor, window_size=8):
@@ -71,10 +44,6 @@ def pad_to_window(tensor, window_size=8):
 def tiled_forward(model, tensor, scale, tile, overlap):
     if tile <= 0:
         return model(tensor)
-    if tile % 8:
-        raise ValueError("--tile must be a multiple of the window size (8)")
-    if overlap < 0 or overlap >= tile:
-        raise ValueError("--overlap must satisfy 0 <= overlap < tile")
 
     batch, channels, height, width = tensor.shape
     tile = min(tile, height, width)
@@ -97,12 +66,7 @@ def tiled_forward(model, tensor, scale, tile, overlap):
 def image_paths(path):
     if path.is_file():
         return [path]
-    if not path.is_dir():
-        raise FileNotFoundError(path)
-    paths = [item for item in sorted(path.iterdir()) if item.suffix.lower() in IMAGE_EXTENSIONS]
-    if not paths:
-        raise RuntimeError(f"No supported images found in {path}")
-    return paths
+    return [item for item in sorted(path.iterdir()) if item.suffix.lower() in IMAGE_EXTENSIONS]
 
 
 def read_image(path, device, dtype):
@@ -117,9 +81,7 @@ def write_image(tensor, path):
 
 def main():
     args = parse_args()
-    device = resolve_device(args.device)
-    if args.fp16 and device.type != "cuda":
-        raise ValueError("--fp16 is supported only on CUDA")
+    device = torch.device(args.device)
     dtype = torch.float16 if args.fp16 else torch.float32
 
     model = build_nous_x4()
