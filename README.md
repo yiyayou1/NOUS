@@ -18,11 +18,13 @@ modalities. It combines:
 - **PIDR** - physics-informed dynamic routing for modality-specific constraints.
 - **DHSW** - dynamic hard-sample weighting for heterogeneous sample difficulty.
 
-![NOUS motivation and operator search](assets/framework.png)
+<p align="center">
+  <img src="assets/framework.png" alt="NOUS motivation and operator search" width="60%">
+</p>
 
 ## Method overview
 
-![NOUS framework with DSA, PIDR, and DHSW](assets/nous_pipeline.png)
+<img src="assets/nous_pipeline.png" alt="NOUS framework with DSA, PIDR, and DHSW" width="100%">
 
 ## News
 
