@@ -20,6 +20,10 @@ modalities. It combines:
 
 ![NOUS motivation and operator search](assets/framework.png)
 
+## Method overview
+
+![NOUS framework with DSA, PIDR, and DHSW](assets/nous_pipeline.png)
+
 ## News
 
 - Code, demo cases, and pretrained weights are publicly available.
